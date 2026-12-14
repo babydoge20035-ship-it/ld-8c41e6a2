@@ -1,0 +1,4 @@
+# The built page's key is injected at deploy time by .github/workflows/pages.yml.
+# It must never be committed.
+config.js
+_site/

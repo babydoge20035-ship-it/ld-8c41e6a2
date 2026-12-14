@@ -1,0 +1,47 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The only place the key enters the build. It is written into the staged copy,
+      # never into the repository, and never printed.
+      - name: Build the staged page
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          set -eu
+          mkdir -p _site
+          cp index.html styles.css app.js robots.txt _site/
+          printf 'window.LD_BUILTIN_KEY = "%s";\n' "$GEMINI_KEY" > _site/config.js
+          if [ -n "$GEMINI_KEY" ]; then
+            echo "shared key: injected, ${#GEMINI_KEY} characters"
+          else
+            echo "shared key: empty, the page will ask each visitor for their own"
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

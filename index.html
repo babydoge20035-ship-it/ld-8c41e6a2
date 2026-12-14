@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>Lecture Digest</title>
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex, nosnippet">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<main id="input-screen">
+  <h1>Lecture Digest</h1>
+  <p class="lede">A YouTube link, a PDF, a recording or your notes in. A summary, key points, flashcards, a quiz and the full transcript out.</p>
+
+  <section class="card">
+    <div class="keyrow">
+      <span id="key-state">No key yet</span>
+      <button id="forget" class="ghost" hidden>Forget key</button>
+    </div>
+    <label for="key">Gemini API key</label>
+    <input id="key" type="password" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Paste your key, it stays in this browser">
+    <button id="save-key">Save key</button>
+    <p class="hint" id="quota">Requests sent today: 0 of 20</p>
+    <p class="hint">A key you paste here is kept in this browser only, and it takes over from the shared one. Google's usage page is the authority. The daily count resets at midnight Pacific time.</p>
+  </section>
+
+  <section class="card">
+    <label for="source">Source</label>
+    <textarea id="source" rows="4" placeholder="https://www.youtube.com/watch?v=... or paste notes here"></textarea>
+    <div class="row">
+      <button id="pick-pdf" class="ghost">Pick PDF</button>
+      <button id="pick-media" class="ghost">Pick audio / video</button>
+    </div>
+    <p id="file-name" class="file" hidden></p>
+    <input id="file" type="file" accept="application/pdf,audio/*,video/*" hidden>
+    <button id="go" class="primary">Make digest</button>
+    <button id="cancel" class="ghost" hidden>Cancel</button>
+  </section>
+
+  <section id="progress" class="card" hidden>
+    <p id="stage">Getting started</p>
+    <div class="bar"><div id="bar-fill"></div></div>
+  </section>
+
+  <p id="error" class="error" hidden></p>
+</main>
+
+<main id="result-screen" hidden>
+  <div class="topbar">
+    <button id="again" class="ghost">New digest</button>
+  </div>
+  <nav id="tabs" class="tabs" hidden>
+    <button id="tab-digest" class="tab active">Digest</button>
+    <button id="tab-transcript" class="tab">Transcript</button>
+  </nav>
+  <section id="digest-view"></section>
+  <section id="transcript-view" hidden></section>
+</main>
+
+<footer>
+  <p>Nothing is uploaded anywhere except to Google's Gemini API, straight from this page. This page carries a shared key so it works with no setup; paste your own above to use your own daily allowance instead.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
