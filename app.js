@@ -127,6 +127,15 @@ function countRequest(key) {
   renderQuota();
 }
 
+function uncountRequest(key) {
+  if (!key) return;
+  const id = keyId(key);
+  if (localStorage.getItem('ld.day.' + id) !== pacificDay()) return;
+  const now = Number(localStorage.getItem('ld.count.' + id) || 0);
+  if (now > 0) localStorage.setItem('ld.count.' + id, String(now - 1));
+  renderQuota();
+}
+
 // -------------------------------------------------------------------- api
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -147,13 +156,16 @@ function explain(status, body) {
     message = 'This key is being rate limited right now. Wait a minute and try again.';
   } else if (status === 403) {
     message = 'This key is not allowed to use ' + MODEL + '.';
+  } else if (status === 503) {
+    message = 'Google is busy right now. That is their side, not this page. Nothing was generated, so this attempt was not counted against today. Try again in a minute or two.';
   } else if (status >= 500) {
-    message = "Google's side had a problem (" + status + '). Try again.';
+    message = "Google's side had a problem (" + status + '). Nothing was generated, so this attempt was not counted against today. Try again.';
   } else {
     message = 'Request failed (' + status + ').';
   }
   if (detail) message += '\n\n' + detail;
-  return new ApiError(message, (status === 429 && !daily) || status >= 500);
+  // Only a plain rate limit is worth retrying: retrying a 5xx silently spends another request.
+  return new ApiError(message, status === 429 && !daily);
 }
 
 async function call(path, options, count) {
@@ -162,7 +174,11 @@ async function call(path, options, count) {
   const headers = Object.assign({ 'x-goog-api-key': key }, (options && options.headers) || {});
   const res = await fetch(API + path, Object.assign({}, options, { headers }));
   const text = await res.text();
-  if (!res.ok) throw explain(res.status, text);
+  if (!res.ok) {
+    // A 503 means Google never took the request, so take it back off the count.
+    if (res.status === 503) uncountRequest(key);
+    throw explain(res.status, text);
+  }
   return JSON.parse(text);
 }
 
@@ -239,6 +255,7 @@ async function uploadFile(file) {
     body: file
   });
   const text = await res.text();
+  // An upload was never counted, so there is nothing to take back here.
   if (!res.ok) throw explain(res.status, text);
   const info = JSON.parse(text).file || {};
   if (!info.uri) throw new ApiError('The upload came back without a file address.', false);
